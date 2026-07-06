@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapping Immobilier — Abidjan</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden;background:#1a2a3a}
+
+/* HEADER */
+#hdr{background:#1a2a3a;color:#fff;height:46px;padding:0 12px;display:flex;align-items:center;gap:7px;flex-shrink:0;border-bottom:2px solid #BA7517}
+#hdr h1{font-size:13px;font-weight:700;white-space:nowrap;margin-right:4px}
+.hb{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;white-space:nowrap}
+.hb:hover{background:rgba(255,255,255,.2)}
+.hb.red{background:rgba(192,57,43,.35);border-color:rgba(192,57,43,.5);margin-left:auto}
+
+/* LAYOUT */
+#main{display:flex;flex:1;overflow:hidden}
+
+/* SIDEBAR */
+#sb{width:290px;flex-shrink:0;display:flex;flex-direction:column;overflow:hidden;background:#f4f5f6;border-right:1px solid #ccc}
+
+/* ZONE TABS */
+#ztabs{display:flex;flex-wrap:wrap;gap:4px;padding:7px 8px;background:#1a2a3a;border-bottom:1px solid #2c3e50}
+.ztab{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:rgba(255,255,255,.75);padding:4px 9px;border-radius:14px;cursor:pointer;font-size:11px;white-space:nowrap}
+.ztab:hover{background:rgba(255,255,255,.2)}
+.ztab.active{background:#BA7517;border-color:#BA7517;color:#fff;font-weight:700}
+.ztab.add{background:rgba(255,255,255,.06);border-style:dashed}
+
+/* ZONE INFO */
+#zinfo{padding:7px 10px;background:#263d56;color:rgba(255,255,255,.8);font-size:11px;display:flex;justify-content:space-between;align-items:center}
+#zinfo span b{color:#BA7517}
+
+/* STATS */
+#stats{padding:5px 10px;background:#fff;border-bottom:1px solid #eee;display:flex;gap:10px;font-size:11px;color:#555}
+#stats strong{color:#1a2a3a}
+
+/* SIDE FILTER */
+.ftabs{display:flex;border-bottom:1px solid #ddd}
+.ft{flex:1;padding:6px 4px;font-size:11px;border:none;background:#f4f5f6;cursor:pointer;color:#666;border-bottom:2px solid transparent}
+.ft.active{color:#1a2a3a;font-weight:700;border-bottom-color:#BA7517;background:#fff}
+
+/* BUILDING LIST */
+#blist{flex:1;overflow-y:auto;padding:6px}
+.bi{display:flex;align-items:center;gap:7px;padding:6px 8px;margin-bottom:4px;background:#fff;border-radius:5px;border:1px solid #e8e8e8;cursor:pointer;font-size:12px}
+.bi:hover{border-color:#999}
+.bb{min-width:34px;height:21px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700;padding:0 5px;flex-shrink:0}
+.bn{flex:1;min-width:0}
+.bn-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bn-sup{color:#888;font-size:11px}
+
+/* MAP */
+#mwrap{flex:1;position:relative}
+#map{width:100%;height:100%}
+#mhint{position:absolute;bottom:26px;right:10px;background:rgba(26,42,58,.85);color:#fff;font-size:11px;padding:5px 11px;border-radius:5px;z-index:800;pointer-events:none}
+
+/* STATUS */
+#sbar{background:#1a2a3a;color:rgba(255,255,255,.65);font-size:11px;padding:3px 12px;flex-shrink:0}
+
+/* MODALS */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center}
+.ov.open{display:flex}
+.md{background:#fff;border-radius:10px;padding:22px;width:360px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.md h2{font-size:15px;color:#1a2a3a;margin-bottom:12px}
+.mi{background:#f0f4f8;padding:9px 12px;border-radius:5px;font-size:12px;color:#555;margin-bottom:14px;line-height:1.6}
+.mi strong{color:#1a2a3a}
+.fr{margin-bottom:11px}
+.fr label{display:block;font-size:11px;color:#777;margin-bottom:3px;text-transform:uppercase;letter-spacing:.3px}
+.fr input,.fr select,.fr textarea{width:100%;padding:7px 10px;border:1px solid #ccc;border-radius:5px;font-size:13px;font-family:Arial}
+.fr input:focus,.fr select:focus,.fr textarea:focus{outline:none;border-color:#BA7517}
+.fr textarea{height:60px;resize:vertical;font-size:12px}
+.mbt{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.btn{padding:8px 15px;border:none;border-radius:5px;font-size:13px;cursor:pointer}
+.bsv{background:#1a2a3a;color:#fff}.bsv:hover{background:#263d56}
+.bdl{background:#e74c3c;color:#fff}
+.bcl{background:#ecf0f1;color:#333}
+.bor{background:#BA7517;color:#fff}
+
+/* LOADING */
+#loading{display:none;position:fixed;inset:0;background:rgba(255,255,255,.88);z-index:9998;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:13px;color:#1a2a3a}
+#loading.open{display:flex}
+.sp{width:42px;height:42px;border:4px solid #ddd;border-top-color:#BA7517;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ROUTE HIGHLIGHT */
+.route-line{stroke:#BA7517;stroke-width:3;stroke-opacity:.7}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <h1>🏢 Mapping Immobilier — Abidjan</h1>
+  <button class="hb" onclick="exportCSV()">⬇ Export CSV</button>
+  <button class="hb" onclick="exportJSON()">💾 Sauvegarder</button>
+  <button class="hb" onclick="document.getElementById('fin').click()">📂 Charger</button>
+  <button class="hb red" onclick="clearZone()">🗑 Vider zone</button>
+</div>
+
+<div id="main">
+  <!-- SIDEBAR -->
+  <div id="sb">
+    <div id="ztabs"></div>
+    <div id="zinfo"><span>Chargement…</span></div>
+    <div id="stats">
+      <span>A (Est) : <strong id="ca">0</strong></span>
+      <span>B (Ouest) : <strong id="cb">0</strong></span>
+      <span>Surface : <strong id="cs">0 m²</strong></span>
+    </div>
+    <div class="ftabs">
+      <button class="ft active" onclick="setFt('all',this)">Tous</button>
+      <button class="ft" onclick="setFt('A',this)">A — Est</button>
+      <button class="ft" onclick="setFt('B',this)">B — Ouest</button>
+    </div>
+    <div id="blist"></div>
+  </div>
+
+  <!-- MAP -->
+  <div id="mwrap">
+    <div id="map"></div>
+    <div id="mhint">Clique sur un bâtiment pour l'assigner</div>
+  </div>
+</div>
+
+<div id="sbar">Initialisation…</div>
+
+<!-- Modal : assigner bâtiment -->
+<div class="ov" id="ov-assign">
+  <div class="md">
+    <h2>Assigner ce bâtiment</h2>
+    <div class="mi" id="m-info">—</div>
+    <div class="fr"><label>Côté</label>
+      <select id="m-side">
+        <option value="A">A — Est (droite)</option>
+        <option value="B">B — Ouest (gauche)</option>
+      </select>
+    </div>
+    <div class="fr"><label>Numéro</label>
+      <input id="m-num" type="number" min="1" placeholder="ex : 1">
+    </div>
+    <div class="fr"><label>Nom / enseigne</label>
+      <input id="m-name" type="text" placeholder="ex : DHL Express">
+    </div>
+    <div class="fr"><label>Notes</label>
+      <textarea id="m-notes" placeholder="Observations, état, usage…"></textarea>
+    </div>
+    <div class="mbt">
+      <button class="btn bdl" id="b-del" onclick="unassign()" style="display:none">Retirer</button>
+      <button class="btn bcl" onclick="closeAssign()">Annuler</button>
+      <button class="btn bsv" onclick="saveAssign()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal : nouvelle zone -->
+<div class="ov" id="ov-zone">
+  <div class="md">
+    <h2>Ajouter une zone</h2>
+    <div class="fr"><label>Nom de la zone</label>
+      <input id="z-name" placeholder="ex : Riviera Mpouto">
+    </div>
+    <div class="fr"><label>Type</label>
+      <select id="z-type" onchange="toggleZoneType()">
+        <option value="route">Par rue (précis — recommandé)</option>
+        <option value="bbox">Par zone géographique (bbox)</option>
+      </select>
+    </div>
+    <!-- Route options -->
+    <div id="z-route-opts">
+      <div class="fr"><label>Nom(s) de rue OSM — une par ligne</label>
+        <textarea id="z-routes" placeholder="Rue des Jardins&#10;Avenue Jean Malan"></textarea>
+      </div>
+      <div class="fr"><label>Buffer (mètres autour de la rue)</label>
+        <input id="z-buffer" type="number" value="60" min="5" max="200">
+      </div>
+      <div class="fr"><label>Zone de recherche approximative (bbox)</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px">
+          <input id="z-s" placeholder="Sud lat ex: 5.340">
+          <input id="z-w" placeholder="Ouest lon ex: -3.995">
+          <input id="z-n" placeholder="Nord lat ex: 5.375">
+          <input id="z-e" placeholder="Est lon ex: -3.970">
+        </div>
+        <div style="font-size:10px;color:#aaa;margin-top:4px">Tip : ouvre Google Maps, clic droit → coordonnées</div>
+      </div>
+    </div>
+    <!-- Bbox options -->
+    <div id="z-bbox-opts" style="display:none">
+      <div class="fr"><label>Bounding box</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px">
+          <input id="zb-s" placeholder="Sud lat">
+          <input id="zb-w" placeholder="Ouest lon">
+          <input id="zb-n" placeholder="Nord lat">
+          <input id="zb-e" placeholder="Est lon">
+        </div>
+      </div>
+    </div>
+    <div class="mbt">
+      <button class="btn bcl" onclick="closeZoneModal()">Annuler</button>
+      <button class="btn bor" onclick="createZone()">Créer et charger</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loading -->
+<div id="loading">
+  <div class="sp"></div>
+  <div id="lmsg">Chargement…</div>
+</div>
+
+<input type="file" id="fin" accept=".json" style="display:none" onchange="onImport(event)">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Turf.js/6.5.0/turf.min.js"></script>
+<script>
+// ─────────────────────────────────────────────────────────────
+// ZONES PRÉ-CONFIGURÉES
+// ─────────────────────────────────────────────────────────────
+var DEFAULT_ZONES = [
+  {
+    id: 'rdj',
+    name: 'Rue des Jardins',
+    type: 'route',
+    routes: ['Rue des Jardins'],
+    buffer: 60,
+    bbox: {s:5.338, w:-3.996, n:5.378, e:-3.968},
+    center: [5.357, -3.982], zoom: 16
+  },
+  {
+    id: 'riv',
+    name: "Riviera M'Pouto",
+    type: 'gps',
+    elements: [
+      {type:'point',    label:'Carrefour Sol Béni', lat:5.331028, lon:-3.957858, buffer:300},
+      {type:'corridor', label:'Avenue du Golfe',     roadName:'Avenue du Golfe',     start:[5.331690,-3.965660], end:[5.329377,-3.952486], buffer:60},
+      {type:'corridor', label:'Avenue Jean Malan',   roadName:'Avenue Jean Malan',   start:[5.329158,-3.951912], end:[5.328369,-3.940234], buffer:60},
+      {type:'corridor', label:'Rue Chia Annick Yapo',roadName:'Rue Chia Annick Yapo',start:[5.329287,-3.951686], end:[5.335818,-3.949194], buffer:60}
+    ],
+    bbox: {s:5.3260, w:-3.9680, n:5.3390, e:-3.9380},
+    center: [5.3315, -3.9530], zoom: 15
+  }
+];
+
+var OVERPASS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://lz4.overpass-api.de/api/interpreter',
+  'https://z.overpass-api.de/api/interpreter'
+];
+
+// ─────────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────────
+var map, zones, activeId, layers, routeLayers, assigned, activeFt;
+var currentOsm = null;
+
+var CA = '#BA7517', CB = '#3B6D11', CDEF = '#C8A882';
+
+// ─────────────────────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────────────────────
+function init() {
+  // Restore or default
+  try {
+    var saved = localStorage.getItem('abj_v3');
+    if (saved) {
+      var d = JSON.parse(saved);
+      zones    = d.zones    || DEFAULT_ZONES.slice();
+      assigned = d.assigned || {};
+    } else { throw 0; }
+  } catch(e) {
+    zones    = DEFAULT_ZONES.slice();
+    assigned = {};
+  }
+  activeId   = zones[0].id;
+  layers     = {};   // zoneId → {osmId: {poly, lbl, area, coords, tags}}
+  routeLayers = {};  // zoneId → [L.polyline, …]
+  activeFt   = 'all';
+
+  map = L.map('map').setView(zones[0].center, zones[0].zoom);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors', maxZoom: 20
+  }).addTo(map);
+
+  renderZoneTabs();
+  loadZone(activeId);
+}
+
+// ─────────────────────────────────────────────────────────────
+// ZONE TABS
+// ─────────────────────────────────────────────────────────────
+function renderZoneTabs() {
+  var el = document.getElementById('ztabs');
+  el.innerHTML = '';
+  zones.forEach(function(z) {
+    var btn = document.createElement('button');
+    btn.className = 'ztab' + (z.id === activeId ? ' active' : '');
+    btn.textContent = z.name;
+    btn.onclick = function() { switchZone(z.id); };
+    el.appendChild(btn);
+  });
+  var add = document.createElement('button');
+  add.className = 'ztab add';
+  add.textContent = '＋ Zone';
+  add.onclick = openZoneModal;
+  el.appendChild(add);
+}
+
+function switchZone(id) {
+  activeId = id;
+  activeFt = 'all';
+  document.querySelectorAll('.ft').forEach(function(b, i) { b.classList.toggle('active', i===0); });
+  renderZoneTabs();
+  var z = getZone();
+  map.setView(z.center, z.zoom);
+  if (!layers[id]) {
+    loadZone(id);
+  } else {
+    showZoneLayers(id);
+    renderSidebar();
+    updateZoneInfo();
+  }
+}
+
+function getZone(id) {
+  id = id || activeId;
+  for (var i=0; i<zones.length; i++) if (zones[i].id===id) return zones[i];
+  return zones[0];
+}
+
+// ─────────────────────────────────────────────────────────────
+// LOAD ZONE FROM OVERPASS
+// ─────────────────────────────────────────────────────────────
+function buildQuery(zone) {
+  var b = zone.bbox;
+  var buf = zone.buffer || 60;
+
+  if (zone.type === 'route' && zone.routes && zone.routes.length > 0) {
+    var routeLines = zone.routes.map(function(r) {
+      return '  way["name"="'+r.replace(/"/g,'\\"')+'"]["highway"]('+b.s+','+b.w+','+b.n+','+b.e+');';
+    }).join('\n');
+    return '[out:json][timeout:90];\n(\n'+routeLines+'\n) -> .routes;\n(\n  way["building"](around.routes:'+buf+');\n  way["building:part"](around.routes:'+buf+');\n  relation["building"](around.routes:'+buf+');\n);\nout body;\n>;\nout skel qt;';
+
+  } else if (zone.type === 'gps') {
+    var b = zone.bbox;
+    var setDefs = [];      // way["name"="…"]["highway"](bbox) -> .rN;
+    var routeIncludes = [];// .rN; (pour inclure les géométries de rue dans la réponse)
+    var buildingLines = [];
+    var rIdx = 0;
+
+    (zone.elements||[]).forEach(function(el) {
+      if (el.type === 'point') {
+        buildingLines.push('  way["building"](around:'+el.buffer+','+el.lat+','+el.lon+');');
+        buildingLines.push('  way["building:part"](around:'+el.buffer+','+el.lat+','+el.lon+');');
+        buildingLines.push('  relation["building"](around:'+el.buffer+','+el.lat+','+el.lon+');');
+      } else if (el.type === 'corridor') {
+        if (el.roadName) {
+          var sn = '.r'+rIdx;
+          setDefs.push('way["name"="'+el.roadName.replace(/"/g,'\\"')+'"]["highway"]('+b.s+','+b.w+','+b.n+','+b.e+') -> '+sn+';');
+          routeIncludes.push('  '+sn+';');
+          buildingLines.push('  way["building"](around'+sn+':'+el.buffer+');');
+          buildingLines.push('  way["building:part"](around'+sn+':'+el.buffer+');');
+          buildingLines.push('  relation["building"](around'+sn+':'+el.buffer+');');
+          rIdx++;
+        } else {
+          // fallback ligne droite GPS
+          var pts = el.start[0]+','+el.start[1]+','+el.end[0]+','+el.end[1];
+          buildingLines.push('  way["building"](around:'+el.buffer+','+pts+');');
+          buildingLines.push('  way["building:part"](around:'+el.buffer+','+pts+');');
+          buildingLines.push('  relation["building"](around:'+el.buffer+','+pts+');');
+        }
+      }
+    });
+
+    var q = '[out:json][timeout:90];\n';
+    if (setDefs.length) q += setDefs.join('\n') + '\n';
+    q += '(\n';
+    // inclure les ways "highway" dans la réponse pour affichage
+    if (routeIncludes.length) q += routeIncludes.join('\n') + '\n';
+    q += buildingLines.join('\n') + '\n';
+    q += ');\nout body;\n>;\nout skel qt;';
+    return q;
+
+  } else if (zone.type === 'mixed') {
+    // Routes 60m + points nommés Nm
+    var rLines = (zone.routes||[]).map(function(r) {
+      return '  way["name"="'+r.replace(/"/g,'\\"')+'"]["highway"]('+b.s+','+b.w+','+b.n+','+b.e+');';
+    }).join('\n');
+    var pLines = (zone.pointNames||[]).map(function(p) {
+      return '  node["name"~"'+p.replace(/"/g,'\\"')+'",i]('+b.s+','+b.w+','+b.n+','+b.e+');\n'
+           + '  way["name"~"'+p.replace(/"/g,'\\"')+'",i]('+b.s+','+b.w+','+b.n+','+b.e+');';
+    }).join('\n');
+    var pbuf = zone.pointBuffer || 300;
+    return '[out:json][timeout:90];\n'
+      + (rLines ? '(\n'+rLines+'\n) -> .routes;\n' : '')
+      + (pLines ? '(\n'+pLines+'\n) -> .points;\n' : '')
+      + '(\n'
+      + (rLines ? '  way["building"](around.routes:'+buf+');\n  way["building:part"](around.routes:'+buf+');\n  relation["building"](around.routes:'+buf+');\n' : '')
+      + (pLines ? '  way["building"](around.points:'+pbuf+');\n  way["building:part"](around.points:'+pbuf+');\n  relation["building"](around.points:'+pbuf+');\n' : '')
+      + ');\nout body;\n>;\nout skel qt;';
+
+  } else {
+    return '[out:json][timeout:90];\n(\n  way["building"]('+b.s+','+b.w+','+b.n+','+b.e+');\n  way["building:part"]('+b.s+','+b.w+','+b.n+','+b.e+');\n  relation["building"]('+b.s+','+b.w+','+b.n+','+b.e+');\n);\nout body;\n>;\nout skel qt;';
+  }
+}
+
+function buildBboxFallbackQuery(zone) {
+  var b = zone.bbox;
+  return '[out:json][timeout:90];\n(\n  way["building"]('+b.s+','+b.w+','+b.n+','+b.e+');\n  way["building:part"]('+b.s+','+b.w+','+b.n+','+b.e+');\n);\nout body;\n>;\nout skel qt;';
+}
+
+function buildRouteQuery(zone) {
+  var b = zone.bbox;
+  var routes = zone.routes || [];
+  if (routes.length === 0) return null;
+  var routeLines = routes.map(function(r) {
+    return '  way["name"="'+r.replace(/"/g,'\\"')+'"]["highway"]('+b.s+','+b.w+','+b.n+','+b.e+');';
+  }).join('\n');
+  // Also fetch named points for 'mixed' zones
+  var pointLines = (zone.pointNames||[]).map(function(p) {
+    return '  node["name"~"'+p.replace(/"/g,'\\"')+'",i]('+b.s+','+b.w+','+b.n+','+b.e+');';
+  }).join('\n');
+  return '[out:json][timeout:30];\n(\n'+routeLines+(pointLines?'\n'+pointLines:'')+'\n);\nout body;\n>;\nout skel qt;';
+}
+
+async function loadZone(id) {
+  var zone = getZone(id);
+  showLoad('Chargement de "'+zone.name+'"…');
+
+  // Clear previous layers for this zone
+  clearZoneLayers(id);
+  layers[id] = {};
+  routeLayers[id] = [];
+
+  // Fetch route geometry (for display) + buildings in parallel
+  var q     = buildQuery(zone);
+  var qRoute = buildRouteQuery(zone);
+
+  var data = null;
+  for (var i=0; i<OVERPASS.length; i++) {
+    try {
+      setStatus('Serveur Overpass '+(i+1)+'/'+OVERPASS.length+'…');
+      var res = await fetch(OVERPASS[i], {
+        method: 'POST',
+        headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body: 'data='+encodeURIComponent(q)
+      });
+      if (!res.ok) throw new Error('HTTP '+res.status);
+      data = await res.json();
+      break;
+    } catch(err) {
+      if (i === OVERPASS.length-1) {
+        hideLoad();
+        setStatus('⚠ Erreur OSM : '+err.message);
+        alert('Impossible de charger les données OpenStreetMap.\n\nVérifie ta connexion internet et réessaie.\n\nErreur : '+err.message);
+        return;
+      }
+    }
+  }
+
+  // For GPS zones, draw route geometry from OSM response (follows actual road shape)
+  if (zone.type === 'gps') {
+    drawGpsZone(id, zone, data);
+  }
+
+  // Also fetch route geometry
+  if (qRoute && zone.type !== 'gps') {
+    try {
+      var rRes = await fetch(OVERPASS[0], {
+        method:'POST',
+        headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body:'data='+encodeURIComponent(qRoute)
+      });
+      if (rRes.ok) {
+        var rData = await rRes.json();
+        drawRoutes(id, rData);
+      }
+    } catch(e) {}
+  }
+
+  // Fallback : si requête route ne retourne aucun bâtiment, recharge en bbox
+  var wayCount = data.elements.filter(function(e){ return e.type==='way' && e.tags && (e.tags.building || e.tags['building:part']); }).length;
+  if (wayCount === 0 && (zone.type === 'route' || zone.type === 'mixed' || zone.type === 'gps')) {
+    setStatus('⚠ Rue non trouvée dans OSM — chargement de la zone complète…');
+    try {
+      var fbRes = await fetch(OVERPASS[0], {
+        method:'POST',
+        headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body:'data='+encodeURIComponent(buildBboxFallbackQuery(zone))
+      });
+      if (fbRes.ok) data = await fbRes.json();
+    } catch(e) {}
+  }
+
+  renderOSM(id, data);
+  hideLoad();
+}
+
+// ─────────────────────────────────────────────────────────────
+// DRAW ROUTE LINES
+// ─────────────────────────────────────────────────────────────
+function drawGpsZone(id, zone, osmData) {
+  // Construire un index nodes depuis la réponse OSM
+  var osmNodes = {};
+  if (osmData) {
+    osmData.elements.forEach(function(e) {
+      if (e.type === 'node') osmNodes[e.id] = [e.lat, e.lon];
+    });
+  }
+
+  (zone.elements||[]).forEach(function(el) {
+    var layers_arr = [];
+
+    if (el.type === 'point') {
+      var circle = L.circle([el.lat, el.lon], {
+        radius: el.buffer, color:'#BA7517', weight:2, dashArray:'5,4',
+        fillColor:'#BA7517', fillOpacity:.06
+      });
+      var icon = L.divIcon({
+        html:'<div style="background:#BA7517;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);white-space:nowrap">'+el.label+' ('+el.buffer+'m)</div>',
+        className:'', iconAnchor:[0,0]
+      });
+      var lbl = L.marker([el.lat, el.lon], {icon:icon, interactive:false});
+      layers_arr = [circle, lbl];
+
+    } else if (el.type === 'corridor') {
+      var drawnFromOSM = false;
+
+      // Essayer de tracer la géométrie OSM réelle de la rue
+      if (osmData && el.roadName) {
+        var roadWays = osmData.elements.filter(function(e) {
+          return e.type === 'way' && e.tags && e.tags.highway &&
+                 e.tags.name && e.tags.name === el.roadName && e.nodes;
+        });
+
+        if (roadWays.length > 0) {
+          // Calculer le centre de toute la géométrie pour le label
+          var allCoords = [];
+          roadWays.forEach(function(way) {
+            var coords = way.nodes.map(function(n){ return osmNodes[n]; }).filter(Boolean);
+            if (coords.length >= 2) {
+              var line = L.polyline(coords, {
+                color:'#BA7517', weight:4, opacity:.8, dashArray:'7,4'
+              });
+              if (id === activeId) line.addTo(map);
+              routeLayers[id].push(line);
+              allCoords = allCoords.concat(coords);
+            }
+          });
+
+          // Label au milieu de la rue
+          if (allCoords.length > 0) {
+            var midIdx = Math.floor(allCoords.length / 2);
+            var midLat = allCoords[midIdx][0], midLon = allCoords[midIdx][1];
+            var iconR = L.divIcon({
+              html:'<div style="background:#BA7517;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);white-space:nowrap">'+el.label+'</div>',
+              className:'', iconAnchor:[0,0]
+            });
+            var lblR = L.marker([midLat, midLon], {icon:iconR, interactive:false});
+            if (id === activeId) lblR.addTo(map);
+            routeLayers[id].push(lblR);
+          }
+          drawnFromOSM = true;
+        }
+      }
+
+      // Fallback si la rue n'est pas trouvée dans OSM : ligne droite GPS
+      if (!drawnFromOSM) {
+        var line2 = L.polyline([el.start, el.end], {
+          color:'#BA7517', weight:4, opacity:.6, dashArray:'7,4'
+        });
+        var midLat2 = (el.start[0]+el.end[0])/2, midLon2 = (el.start[1]+el.end[1])/2;
+        var icon2 = L.divIcon({
+          html:'<div style="background:#BA7517;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);white-space:nowrap">'+el.label+' ⚠</div>',
+          className:'', iconAnchor:[0,0]
+        });
+        var lbl2 = L.marker([midLat2, midLon2], {icon:icon2, interactive:false});
+        if (id === activeId) { line2.addTo(map); lbl2.addTo(map); }
+        routeLayers[id].push(line2);
+        routeLayers[id].push(lbl2);
+      }
+    }
+
+    // Pour les points (cercle + label), ajouter à la carte
+    if (layers_arr.length > 0) {
+      layers_arr.forEach(function(l) {
+        if (id === activeId) l.addTo(map);
+        routeLayers[id].push(l);
+      });
+    }
+  });
+}
+
+function drawRoutes(id, data) {
+  var zone = getZone(id);
+  var nodes = {};
+  data.elements.forEach(function(e) {
+    if (e.type==='node') nodes[e.id]=[e.lat,e.lon];
+  });
+  // Draw road polylines
+  data.elements.forEach(function(e) {
+    if (e.type!=='way'||!e.nodes) return;
+    var coords = e.nodes.map(function(n){return nodes[n];}).filter(Boolean);
+    if (coords.length < 2) return;
+    var line = L.polyline(coords, {
+      color:'#BA7517', weight:4, opacity:.7, dashArray:'6,4'
+    });
+    if (id===activeId) line.addTo(map);
+    routeLayers[id].push(line);
+  });
+  // Draw circles around named points (Sol Béni etc.)
+  var pbuf = zone.pointBuffer || 300;
+  data.elements.forEach(function(e) {
+    if (e.type!=='node') return;
+    var pname = e.tags && (e.tags.name||'');
+    var isPoint = (zone.pointNames||[]).some(function(p){
+      return pname.toLowerCase().indexOf(p.toLowerCase()) >= 0;
+    });
+    if (!isPoint) return;
+    var circle = L.circle([e.lat, e.lon], {
+      radius: pbuf,
+      color: '#BA7517', weight: 2, dashArray: '4,4',
+      fillColor: '#BA7517', fillOpacity: .06
+    });
+    if (id===activeId) circle.addTo(map);
+    routeLayers[id].push(circle);
+    // Marker label
+    var icon = L.divIcon({
+      html:'<div style="background:#BA7517;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);white-space:nowrap">'+pname+' (300m)</div>',
+      className:'', iconAnchor:[0,0]
+    });
+    var lbl = L.marker([e.lat, e.lon], {icon:icon, interactive:false});
+    if (id===activeId) lbl.addTo(map);
+    routeLayers[id].push(lbl);
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// RENDER OSM BUILDINGS
+// ─────────────────────────────────────────────────────────────
+function renderOSM(id, data) {
+  var nodes = {};
+  data.elements.forEach(function(e) {
+    if (e.type==='node') nodes[e.id]=[e.lat,e.lon];
+  });
+
+  var count = 0;
+  data.elements.forEach(function(e) {
+    if (e.type!=='way'||!e.tags||!e.tags.building||!e.nodes) return;
+    var coords = e.nodes.map(function(n){return nodes[n];}).filter(Boolean);
+    if (coords.length < 3) return;
+
+    var oid  = String(e.id);
+    var area = calcArea(coords);
+    var poly = L.polygon(coords, styleFor(id, oid));
+
+    poly.on('click',     function(){ openAssign(id, oid); });
+    poly.on('mouseover', function(){ if (!getAssigned(id, oid)) poly.setStyle({fillOpacity:.55}); });
+    poly.on('mouseout',  function(){ if (!getAssigned(id, oid)) poly.setStyle({fillOpacity:.2}); });
+
+    if (id === activeId) poly.addTo(map);
+
+    layers[id][oid] = {poly:poly, lbl:null, area:area, coords:coords, tags:e.tags};
+    if (getAssigned(id, oid)) placeLabel(id, oid);
+    count++;
+  });
+
+  setStatus('"'+getZone(id).name+'" — '+count+' bâtiments chargés · '+(assigned[id]?Object.keys(assigned[id]).length:0)+' assignés');
+  updateZoneInfo();
+  renderSidebar();
+}
+
+// ─────────────────────────────────────────────────────────────
+// SHOW / HIDE ZONE LAYERS
+// ─────────────────────────────────────────────────────────────
+function showZoneLayers(id) {
+  // Hide all
+  Object.keys(layers).forEach(function(zid) {
+    Object.values(layers[zid]).forEach(function(l) { if (map.hasLayer(l.poly)) map.removeLayer(l.poly); if (l.lbl && map.hasLayer(l.lbl)) map.removeLayer(l.lbl); });
+    (routeLayers[zid]||[]).forEach(function(l){ if(map.hasLayer(l)) map.removeLayer(l); });
+  });
+  // Show active
+  var zl = layers[id] || {};
+  Object.keys(zl).forEach(function(oid) {
+    var l = zl[oid];
+    l.poly.addTo(map);
+    if (l.lbl) l.lbl.addTo(map);
+  });
+  (routeLayers[id]||[]).forEach(function(l){ l.addTo(map); });
+}
+
+function clearZoneLayers(id) {
+  if (layers[id]) {
+    Object.values(layers[id]).forEach(function(l) {
+      if (map.hasLayer(l.poly)) map.removeLayer(l.poly);
+      if (l.lbl && map.hasLayer(l.lbl)) map.removeLayer(l.lbl);
+    });
+  }
+  if (routeLayers[id]) {
+    routeLayers[id].forEach(function(l){ if(map.hasLayer(l)) map.removeLayer(l); });
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// STYLES & LABELS
+// ─────────────────────────────────────────────────────────────
+function styleFor(zid, oid) {
+  var a = getAssigned(zid, oid);
+  var col = a ? (a.side==='A' ? CA : CB) : '#999';
+  var fil = a ? (a.side==='A' ? CA : CB) : CDEF;
+  return {color:col, weight:a?2:1, fillColor:fil, fillOpacity:a?.5:.2};
+}
+
+function placeLabel(zid, oid) {
+  var l = layers[zid] && layers[zid][oid];
+  if (!l) return;
+  if (l.lbl) { map.removeLayer(l.lbl); l.lbl=null; }
+  var a = getAssigned(zid, oid);
+  if (!a) return;
+  var col = a.side==='A' ? CA : CB;
+  var txt = a.side+a.num;
+  var icon = L.divIcon({
+    html:'<div style="background:'+col+';color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:11px;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45);white-space:nowrap;pointer-events:none">'+txt+'</div>',
+    className:'', iconAnchor:[0,0]
+  });
+  l.lbl = L.marker(polyCenter(l.coords), {icon:icon, interactive:false});
+  if (zid===activeId) l.lbl.addTo(map);
+}
+
+function polyCenter(c) {
+  var lats=c.map(function(x){return x[0]}), lons=c.map(function(x){return x[1]});
+  return [(Math.min.apply(null,lats)+Math.max.apply(null,lats))/2,(Math.min.apply(null,lons)+Math.max.apply(null,lons))/2];
+}
+
+function calcArea(coords) {
+  try {
+    var ring = coords.map(function(c){return [c[1],c[0]];});
+    if (ring[0][0]!==ring[ring.length-1][0]||ring[0][1]!==ring[ring.length-1][1]) ring.push(ring[0]);
+    return Math.round(turf.area(turf.polygon([ring])));
+  } catch(e){return 0;}
+}
+
+// ─────────────────────────────────────────────────────────────
+// ASSIGNMENTS
+// ─────────────────────────────────────────────────────────────
+function getAssigned(zid, oid) {
+  return assigned[zid] && assigned[zid][oid];
+}
+function setAssigned(zid, oid, val) {
+  if (!assigned[zid]) assigned[zid]={};
+  assigned[zid][oid] = val;
+}
+function delAssigned(zid, oid) {
+  if (assigned[zid]) delete assigned[zid][oid];
+}
+
+// ─────────────────────────────────────────────────────────────
+// ASSIGN MODAL
+// ─────────────────────────────────────────────────────────────
+function openAssign(zid, oid) {
+  if (zid !== activeId) return;
+  currentOsm = {zid:zid, oid:oid};
+  var l = layers[zid][oid];
+  var a = getAssigned(zid, oid);
+  var name = (l.tags.name||l.tags['addr:housenumber']||'');
+  document.getElementById('m-info').innerHTML =
+    '<strong>Superficie réelle :</strong> '+(l.area||0).toLocaleString('fr-FR')+' m²'+
+    (name?'<br><strong>Label OSM :</strong> '+name:'');
+  document.getElementById('m-side').value  = a?a.side:'A';
+  document.getElementById('m-num').value   = a?a.num:'';
+  document.getElementById('m-name').value  = a?a.name:(name||'');
+  document.getElementById('m-notes').value = a?a.notes:'';
+  document.getElementById('b-del').style.display = a?'block':'none';
+  document.getElementById('ov-assign').classList.add('open');
+  setTimeout(function(){document.getElementById('m-num').focus();},60);
+}
+function closeAssign(){ document.getElementById('ov-assign').classList.remove('open'); currentOsm=null; }
+
+function saveAssign() {
+  var side = document.getElementById('m-side').value;
+  var num  = document.getElementById('m-num').value.trim();
+  var name = document.getElementById('m-name').value.trim();
+  var notes= document.getElementById('m-notes').value.trim();
+  if (!num){ document.getElementById('m-num').focus(); return; }
+  var area = layers[currentOsm.zid][currentOsm.oid].area||0;
+  setAssigned(currentOsm.zid, currentOsm.oid, {side:side, num:num, name:name, notes:notes, area:area});
+  persist();
+  refreshLayer(currentOsm.zid, currentOsm.oid);
+  closeAssign();
+  renderSidebar();
+  updateZoneInfo();
+}
+
+function unassign() {
+  var zid=currentOsm.zid, oid=currentOsm.oid;
+  var l=layers[zid][oid];
+  if (l.lbl){map.removeLayer(l.lbl);l.lbl=null;}
+  delAssigned(zid, oid);
+  persist();
+  l.poly.setStyle(styleFor(zid,oid));
+  closeAssign();
+  renderSidebar();
+  updateZoneInfo();
+}
+
+function refreshLayer(zid,oid){
+  var l=layers[zid]&&layers[zid][oid];
+  if(!l) return;
+  l.poly.setStyle(styleFor(zid,oid));
+  placeLabel(zid,oid);
+}
+
+// ─────────────────────────────────────────────────────────────
+// SIDEBAR
+// ─────────────────────────────────────────────────────────────
+function renderSidebar() {
+  var zid = activeId;
+  var asg = assigned[zid]||{};
+  var lyr = layers[zid]||{};
+
+  var entries = Object.keys(asg)
+    .filter(function(oid){ return activeFt==='all'||asg[oid].side===activeFt; })
+    .sort(function(a,b){
+      var aa=asg[a],ab=asg[b];
+      if(aa.side!==ab.side) return aa.side<ab.side?-1:1;
+      return parseInt(aa.num)-parseInt(ab.num);
+    });
+
+  var list = document.getElementById('blist');
+  list.innerHTML='';
+
+  if (entries.length===0) {
+    list.innerHTML='<div style="padding:20px;color:#aaa;font-size:12px;text-align:center;line-height:1.7">Clique sur un bâtiment<br>sur la carte pour l\'assigner</div>';
+  } else {
+    entries.forEach(function(oid){
+      var a    = asg[oid];
+      var area = (lyr[oid]&&lyr[oid].area)||a.area||0;
+      var col  = a.side==='A'?CA:CB;
+      var div  = document.createElement('div');
+      div.className='bi';
+      div.innerHTML='<div class="bb" style="background:'+col+'">'+a.side+a.num+'</div>'
+        +'<div class="bn"><div class="bn-name">'+(a.name||'—')+'</div>'
+        +'<div class="bn-sup">'+area.toLocaleString('fr-FR')+' m²'+(a.notes?' · '+a.notes.substring(0,25):'')+'</div></div>'
+        +'<div style="color:#aaa;font-size:13px">✎</div>';
+      div.onclick=function(){ var l=lyr[oid]; if(l){map.flyTo(polyCenter(l.coords),19,{duration:.6});openAssign(activeId,oid);} };
+      list.appendChild(div);
+    });
+  }
+
+  var all  = Object.values(asg);
+  var totA = all.filter(function(a){return a.side==='A';}).length;
+  var totB = all.filter(function(a){return a.side==='B';}).length;
+  var totS = Object.keys(asg).reduce(function(s,oid){ return s+((lyr[oid]&&lyr[oid].area)||asg[oid].area||0); },0);
+
+  document.getElementById('ca').textContent = totA;
+  document.getElementById('cb').textContent = totB;
+  document.getElementById('cs').textContent = totS.toLocaleString('fr-FR')+' m²';
+}
+
+function updateZoneInfo() {
+  var z   = getZone();
+  var lyr = layers[activeId]||{};
+  var asg = assigned[activeId]||{};
+  var cnt = Object.keys(lyr).length;
+  var ass = Object.keys(asg).length;
+  document.getElementById('zinfo').innerHTML =
+    '<span><b>'+z.name+'</b></span>'
+   +'<span>'+cnt+' bâtiments · <b>'+ass+'</b> assignés</span>';
+}
+
+function setFt(f,btn){
+  activeFt=f;
+  document.querySelectorAll('.ft').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  renderSidebar();
+}
+
+// ─────────────────────────────────────────────────────────────
+// ZONE CREATION MODAL
+// ─────────────────────────────────────────────────────────────
+function openZoneModal() { document.getElementById('ov-zone').classList.add('open'); }
+function closeZoneModal(){ document.getElementById('ov-zone').classList.remove('open'); }
+function toggleZoneType(){
+  var t=document.getElementById('z-type').value;
+  document.getElementById('z-route-opts').style.display = t==='route'?'block':'none';
+  document.getElementById('z-bbox-opts').style.display  = t==='bbox'?'block':'none';
+}
+
+function createZone(){
+  var name = document.getElementById('z-name').value.trim();
+  if (!name){ document.getElementById('z-name').focus(); return; }
+  var type = document.getElementById('z-type').value;
+  var id   = 'z_'+Date.now();
+  var zone = {id:id, name:name, type:type};
+
+  if (type==='route'){
+    var routeText = document.getElementById('z-routes').value.trim();
+    zone.routes = routeText.split('\n').map(function(s){return s.trim();}).filter(Boolean);
+    zone.buffer = parseInt(document.getElementById('z-buffer').value)||30;
+    zone.bbox   = {
+      s: parseFloat(document.getElementById('z-s').value)||5.340,
+      w: parseFloat(document.getElementById('z-w').value)||-3.996,
+      n: parseFloat(document.getElementById('z-n').value)||5.378,
+      e: parseFloat(document.getElementById('z-e').value)||-3.968
+    };
+    var latC = (zone.bbox.s+zone.bbox.n)/2, lonC = (zone.bbox.w+zone.bbox.e)/2;
+    zone.center=[latC,lonC]; zone.zoom=16;
+  } else {
+    zone.bbox={
+      s:parseFloat(document.getElementById('zb-s').value)||5.340,
+      w:parseFloat(document.getElementById('zb-w').value)||-3.996,
+      n:parseFloat(document.getElementById('zb-n').value)||5.378,
+      e:parseFloat(document.getElementById('zb-e').value)||-3.968
+    };
+    zone.center=[(zone.bbox.s+zone.bbox.n)/2,(zone.bbox.w+zone.bbox.e)/2]; zone.zoom=16;
+  }
+
+  zones.push(zone);
+  persist();
+  activeId=id;
+  renderZoneTabs();
+  closeZoneModal();
+  map.setView(zone.center, zone.zoom);
+  layers[id]={};
+  routeLayers[id]=[];
+  showZoneLayers(id);
+  loadZone(id);
+}
+
+// ─────────────────────────────────────────────────────────────
+// CLEAR ZONE
+// ─────────────────────────────────────────────────────────────
+function clearZone(){
+  var z=getZone();
+  if(!confirm('Supprimer tous les bâtiments assignés de "'+z.name+'" ?')) return;
+  assigned[activeId]={};
+  persist();
+  var lyr=layers[activeId]||{};
+  Object.keys(lyr).forEach(function(oid){
+    var l=lyr[oid];
+    if(l.lbl){map.removeLayer(l.lbl);l.lbl=null;}
+    l.poly.setStyle(styleFor(activeId,oid));
+  });
+  renderSidebar();
+  updateZoneInfo();
+}
+
+// ─────────────────────────────────────────────────────────────
+// EXPORT
+// ─────────────────────────────────────────────────────────────
+function exportCSV(){
+  var rows=[['Zone','ID','Côté','Nom','Superficie (m²)','Notes','OSM ID']];
+  zones.forEach(function(z){
+    var asg=assigned[z.id]||{}, lyr=layers[z.id]||{};
+    Object.keys(asg)
+      .sort(function(a,b){var aa=asg[a],ab=asg[b]; return aa.side!==ab.side?(aa.side<ab.side?-1:1):parseInt(aa.num)-parseInt(ab.num);})
+      .forEach(function(oid){
+        var a=asg[oid], area=(lyr[oid]&&lyr[oid].area)||a.area||0;
+        rows.push([z.name,a.side+a.num,a.side==='A'?'Est':'Ouest',a.name||'',area,a.notes||'',oid]);
+      });
+  });
+  dl('﻿'+rows.map(function(r){return r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n'),
+    'Mapping_Abidjan.csv','text/csv;charset=utf-8');
+}
+
+function exportJSON(){
+  dl(JSON.stringify({zones:zones, assigned:assigned},null,2),'Mapping_Abidjan.json','application/json');
+}
+
+function onImport(e){
+  var f=e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(ev){
+    try{
+      var d=JSON.parse(ev.target.result);
+      if(d.zones)    zones=d.zones;
+      if(d.assigned) assigned=d.assigned;
+      persist();
+      layers={}; routeLayers={};
+      renderZoneTabs();
+      activeId=zones[0].id;
+      loadZone(activeId);
+    }catch(err){alert('Fichier JSON invalide');}
+  };
+  r.readAsText(f);
+  e.target.value='';
+}
+
+// ─────────────────────────────────────────────────────────────
+// PERSIST & UTILS
+// ─────────────────────────────────────────────────────────────
+function persist(){
+  try{localStorage.setItem('abj_v3',JSON.stringify({zones:zones,assigned:assigned}));}catch(e){}
+}
+function setStatus(msg){document.getElementById('sbar').textContent=msg;}
+function showLoad(msg){document.getElementById('lmsg').textContent=msg;document.getElementById('loading').classList.add('open');}
+function hideLoad(){document.getElementById('loading').classList.remove('open');}
+function dl(content,name,type){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:type}));
+  a.download=name; a.click();
+}
+
+// Events
+document.getElementById('ov-assign').addEventListener('click',function(e){if(e.target===this)closeAssign();});
+document.getElementById('ov-zone').addEventListener('click',function(e){if(e.target===this)closeZoneModal();});
+document.getElementById('m-num').addEventListener('keydown',function(e){if(e.key==='Enter')saveAssign();});
+
+init();
+</script>
+</body>
+</html>
